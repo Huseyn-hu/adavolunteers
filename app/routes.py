@@ -1,27 +1,53 @@
 """
 Main routes for the ADA Volunteers application.
 
-This file contains the primary routes for the application, such as the homepage.
-It uses a Flask Blueprint to organize these routes, which are then registered
-with the main application in the app factory.
+This file contains the primary routes for the application, such as the homepage
+and user registration. It uses a Flask Blueprint to organize these routes.
 """
 
-from flask import Blueprint
+from flask import Blueprint, render_template, request, flash, redirect, url_for
+from app import db
+from app.models import User
 
-# A Blueprint is a way to organize a group of related views and other code.
-# Rather than registering views and other code directly with an application,
-
-# they are registered with a blueprint. Then the blueprint is registered with
-# the application when it is available in the factory function.
 main = Blueprint('main', __name__)
 
 
 @main.route('/')
 @main.route('/index')
 def index():
+    """Renders the main home/index page."""
+    return render_template('index.html', title='Home')
+
+
+@main.route('/register', methods=['GET', 'POST'])
+def register():
     """
-    Renders the main home/index page.
+    Handles user registration.
+    Validates that the email is from the '@ada.edu.az' domain.
     """
-    # This is a simple HTML string for now. Later, this will be replaced
-    # with a call to render_template() to serve a full HTML file.
-    return "<h1 style='color: #336178;'>Welcome to ADA Volunteers System</h1>"
+    if request.method == 'POST':
+        name = request.form.get('name')
+        email = request.form.get('email', '').lower() # Use .lower() for case-insensitive check
+        password = request.form.get('password')
+
+        # --- Gatekeeper Logic ---
+        if not email.endswith('@ada.edu.az'):
+            flash('Registration is restricted to ADA University emails only!', 'error')
+            return redirect(url_for('main.register'))
+        # --- End Gatekeeper ---
+
+        if User.query.filter_by(email=email).first():
+            flash('This email address is already registered.', 'error')
+            return redirect(url_for('main.register'))
+
+        # Create new user and save to database
+        new_user = User(name=name, email=email)
+        new_user.set_password(password)
+        db.session.add(new_user)
+        db.session.commit()
+
+        flash('Congratulations, you are now a registered volunteer!', 'info')
+        # In the future, this would redirect to a login page
+        return redirect(url_for('main.index'))
+
+    return render_template('register.html', title='Register')
