@@ -60,21 +60,16 @@ def create_app(config_class=Config):
     migrate.init_app(app, db)
     login_manager.init_app(app)
 
-    # --- Register Blueprints (Placeholder) ---
+    # --- Register Blueprints ---
     # Blueprints are used to organize routes and views. We will register them here
-    # as we build out different parts of our application (e.g., authentication,
-    # admin dashboard, volunteer portal).
-    #
-    # from app.auth import bp as auth_bp
-    # app.register_blueprint(auth_bp, url_prefix='/auth')
-    #
-    # from app.main import bp as main_bp
-    # app.register_blueprint(main_bp)
+    # as we build out different parts of our application.
+    from app.routes import main as main_blueprint
+    app.register_blueprint(main_blueprint)
 
-    # This is a test route to confirm the app is running before blueprints are set up.
-    @app.route('/hello')
-    def hello():
-        return "<h1>Hello, ADA Volunteers! App is running.</h1>"
+    # The old '/hello' test route is no longer needed as the blueprint provides the root route.
+    # @app.route('/hello')
+    # def hello():
+    #     return "<h1>Hello, ADA Volunteers! App is running.</h1>"
 
 
     return app
